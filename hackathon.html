@@ -1,0 +1,215 @@
+*import React, { useState } from "react";
+
+type Course = {
+  id: string;
+  code: string;
+  title: string;
+  credits: number;
+  day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri";
+  time: string; // "09:00-10:30"
+};
+
+const ALL_COURSES: Course[] = [
+  { id: "c1", code: "CS101", title: "Intro to Programming", credits: 3, day: "Mon", time: "09:00-10:30" },
+  { id: "c2", code: "CS102", title: "Data Structures", credits: 3, day: "Mon", time: "10:30-12:00" },
+  { id: "c3", code: "MATH201", title: "Discrete Mathematics", credits: 4, day: "Tue", time: "09:00-11:00" },
+  { id: "c4", code: "ENG101", title: "Academic Writing", credits: 2, day: "Wed", time: "13:00-14:30" },
+  { id: "c5", code: "PHY101", title: "Physics I", credits: 4, day: "Thu", time: "09:00-11:00" },
+];
+
+type Page = "home" | "courses" | "schedule";
+
+const App: React.FC = () => {
+  const [page, setPage] = useState<Page>("home");
+  const [selectedCourses, setSelectedCourses] = useState<Course[]>([]);
+
+  const hasConflict = (a: Course, b: Course) => {
+    if (a.day !== b.day) return false;
+    const [aStart, aEnd] = a.time.split("-");
+    const [bStart, bEnd] = b.time.split("-");
+    return !(aEnd <= bStart || bEnd <= aStart);
+  };
+
+  const toggleCourse = (course: Course) => {
+    const exists = selectedCourses.find((c) => c.id === course.id);
+    if (exists) {
+      setSelectedCourses((prev) => prev.filter((c) => c.id !== course.id));
+      return;
+    }
+    const conflict = selectedCourses.find((c) => hasConflict(c, course));
+    if (conflict) {
+      window.alert(
+        Time conflict with ${conflict.code} (${conflict.day} ${conflict.time})
+      );
+      return;
+    }
+    setSelectedCourses((prev) => [...prev, course]);
+  };
+
+  const totalCredits = selectedCourses.reduce((sum, c) => sum + c.credits, 0);
+
+  const renderHome = () => (
+    <div>
+      <h2>Welcome to Course Selection</h2>
+      <p>
+        This platform lets students select courses and automatically checks for
+        timetable clashes while building a personal schedule.
+      </p>
+    </div>
+  );
+
+  const renderCourses = () => (
+    <div>
+      <h2>Available Courses</h2>
+      <p>Click “Add” to register; conflicts will be blocked automatically.</p>
+      <div style={{ display: "grid", gap: "12px" }}>
+        {ALL_COURSES.map((course) => {
+          const isSelected = selectedCourses.some((c) => c.id === course.id);
+          return (
+            <div
+              key={course.id}
+              style={{
+                border: "1px solid #ccc",
+                padding: "10px",
+                borderRadius: "6px",
+              }}
+            >
+              <div>
+                <strong>{course.code}</strong> – {course.title}
+              </div>
+              <div>
+                Credits: {course.credits} | {course.day} {course.time}
+              </div>
+              <button
+                onClick={() => toggleCourse(course)}
+                style={{
+                  marginTop: "6px",
+                  padding: "4px 10px",
+                  borderRadius: "4px",
+                  border: "none",
+                  backgroundColor: isSelected ? "#b91c1c" : "#1d4ed8",
+                  color: "white",
+                  cursor: "pointer",
+                }}
+              >
+                {isSelected ? "Remove" : "Add"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderSchedule = () => (
+    <div>
+      <h2>My Schedule</h2>
+      {selectedCourses.length === 0 ? (
+        <p>No courses selected yet. Go to the Courses page to add classes.</p>
+      ) : (
+        <>
+          <p>Total credits: {totalCredits}</p>
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              marginTop: "8px",
+            }}
+          >
+            <thead>
+              <tr>
+                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>Code</th>
+                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>Title</th>
+                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>Day</th>
+                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>Time</th>
+                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>Credits</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedCourses.map((c) => (
+                <tr key={c.id}>
+                  <td style={{ padding: "4px 0" }}>{c.code}</td>
+                  <td>{c.title}</td>
+                  <td>{c.day}</td>
+                  <td>{c.time}</td>
+                  <td>{c.credits}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+
+  const renderPage = () => {
+    if (page === "home") return renderHome();
+    if (page === "courses") return renderCourses();
+    return renderSchedule();
+  };
+
+  return (
+    <div style={{ fontFamily: "sans-serif", minHeight: "100vh", background: "#f9fafb" }}>
+      <nav
+        style={{
+          background: "#1d4ed8",
+          color: "white",
+          padding: "10px 16px",
+          display: "flex",
+          gap: "8px",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ fontWeight: 700, marginRight: "16px" }}>
+          Course Selection & Scheduling
+        </span>
+        <button
+          onClick={() => setPage("home")}
+          style={{
+            padding: "4px 10px",
+            borderRadius: "4px",
+            border: "none",
+            cursor: "pointer",
+            background: page === "home" ? "#1e3a8a" : "#2563eb",
+            color: "white",
+          }}
+        >
+          Home
+        </button>
+        <button
+          onClick={() => setPage("courses")}
+          style={{
+            padding: "4px 10px",
+            borderRadius: "4px",
+            border: "none",
+            cursor: "pointer",
+            background: page === "courses" ? "#1e3a8a" : "#2563eb",
+            color: "white",
+          }}
+        >
+          Courses
+        </button>
+        <button
+          onClick={() => setPage("schedule")}
+          style={{
+            padding: "4px 10px",
+            borderRadius: "4px",
+            border: "none",
+            cursor: "pointer",
+            background: page === "schedule" ? "#1e3a8a" : "#2563eb",
+            color: "white",
+          }}
+        >
+          My Schedule
+        </button>
+      </nav>
+
+      <main style={{ padding: "16px", maxWidth: "900px", margin: "0 auto" }}>
+        {renderPage()}
+      </main>
+    </div>
+  );
+};
+
+export default App;
+*
